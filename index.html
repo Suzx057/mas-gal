@@ -9,8 +9,16 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
-        href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Mali:wght@600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@400;500;600;700&display=swap"
         rel="stylesheet">
+
+    <!-- three.js for the christmas page (loaded only when that page opens) -->
+    <script type="importmap">
+        { "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        } }
+    </script>
 
     <!-- Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -513,6 +521,121 @@
 
         .modal-close:hover { transform: rotate(90deg); }
 
+        /* ============ christmas tree (3D, drawn stroke by stroke) ============ */
+        .xmas {
+            position: fixed; inset: 0; z-index: 65; overflow: hidden;
+            background: linear-gradient(180deg, #2b3a67 0%, #4a5d8f 45%, #8fa6cf 78%, #dfe9f7 100%);
+            opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        }
+        .xmas.open { opacity: 1; pointer-events: auto; }
+        .xmas-stage { position: absolute; inset: 0; z-index: 2; touch-action: none; }
+        .xmas-stage canvas { display: block; cursor: grab; }
+        .xmas-stage canvas:active { cursor: grabbing; }
+        .xmas-finale {
+            position: absolute; z-index: 4; left: 0; right: 0; top: 2.5vh; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center; gap: 0;
+            opacity: 0; transition: opacity 1s ease;
+        }
+        .xmas-finale.show { opacity: 1; }
+        .xmas-finale svg { width: min(78vw, 600px); height: auto; overflow: visible; }
+        .xmas-finale text {
+            font-family: "Mali", "Caveat", cursive; font-weight: 600; font-size: 74px;
+            fill: rgba(255, 228, 236, 0); stroke: #ffe1ea; stroke-width: 1.6;
+            stroke-dasharray: 1400; stroke-dashoffset: 1400;
+            filter: drop-shadow(0 0 10px rgba(255, 143, 171, 0.9));
+            animation: skyWrite 3.4s ease-in-out var(--d) forwards, skyFill 4.4s ease var(--d) forwards;
+        }
+        .xmas-finale svg + svg text { font-size: 64px; }
+        @keyframes skyWrite { to { stroke-dashoffset: 0; } }
+        @keyframes skyFill { 0%, 72% { fill: rgba(255, 228, 236, 0); } 100% { fill: rgba(255, 228, 236, 1); } }
+        .xmas-pops { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+        .love-pop {
+            position: absolute; transform: translate(-50%, -50%);
+            font-family: "Quicksand", sans-serif; font-weight: 700; font-size: 17px; color: #ff4f7b;
+            background: #fff; padding: 3px 12px 4px; border-radius: 999px;
+            box-shadow: 0 4px 14px rgba(232, 87, 126, 0.35), inset 0 0 0 2px #ffd3e0;
+            animation: lovePop 2.2s cubic-bezier(.2,.8,.3,1) forwards;
+        }
+        .love-pop::after { content: " 💗"; }
+        @keyframes lovePop {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0); }
+            15%  { opacity: 1; transform: translate(-50%, -130%) scale(1.15) rotate(var(--tilt)); }
+            30%  { transform: translate(-50%, -150%) scale(1) rotate(var(--tilt)); }
+            100% { opacity: 0; transform: translate(-50%, -420%) scale(0.9) rotate(var(--tilt)); }
+        }
+        .xmas-loading {
+            position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
+            font-family: "Caveat", cursive; font-size: 28px; color: #fff; text-align: center; padding: 20px;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        .xmas-loading.show { opacity: 1; }
+        .xmas .modal-close { z-index: 5; }
+        .xmas-title {
+            position: absolute; top: 4vh; left: 0; right: 0; text-align: center; z-index: 4; pointer-events: none;
+            font-family: "Caveat", cursive; font-size: clamp(22px, 6.2vw, 60px); color: #fff; padding: 0 54px; white-space: nowrap;   /* one line, clear of the ✕ */
+            text-shadow: 0 0 18px rgba(255, 220, 140, 0.75), 0 3px 0 #e8577e;
+        }
+        .xmas-sub {
+            position: absolute; top: calc(4vh + clamp(40px, 8vw, 70px)); left: 0; right: 0; text-align: center; z-index: 4;
+            font-size: 13px; color: #e4ecff; opacity: 0; transition: opacity 1s ease; pointer-events: none; padding: 0 16px;
+        }
+        .xmas-sub.show { opacity: 0.85; }
+        .xmas-btn {
+            position: absolute; z-index: 5; bottom: 2.2vh; left: 50%; transform: translateX(-50%);
+            border: none; border-radius: 999px; padding: 10px 22px; cursor: pointer;
+            font-family: "Quicksand", sans-serif; font-weight: 700; font-size: 14px; color: #fff;
+            background: linear-gradient(135deg, #e8577e, #ff8fab); box-shadow: 0 8px 22px rgba(232, 87, 126, 0.45);
+            transition: transform 0.2s ease;
+        }
+        .xmas-btn:hover { transform: translateX(-50%) translateY(-2px); }
+        .lightbox { z-index: 70; }   /* photos on the tree open above the christmas page */
+
+        /* ============ love letter ============ */
+        .letter {
+            position: fixed; inset: 0; z-index: 64;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+            background: radial-gradient(70% 60% at 50% 45%, #fff6f0 0%, #ffe4ec 55%, #f3dff1 100%);
+            opacity: 0; pointer-events: none; transition: opacity 0.45s ease;
+        }
+        .letter.open { opacity: 1; pointer-events: auto; }
+        .envelope {
+            position: relative; width: min(86vw, 380px); aspect-ratio: 3 / 2;
+            background: #f7c6d3; border-radius: 6px; cursor: pointer;
+            box-shadow: 0 24px 50px rgba(150, 70, 100, 0.28);
+            transition: transform 0.5s ease, opacity 0.5s ease;
+        }
+        .envelope:hover { transform: translateY(-4px) rotate(-1deg); }
+        .envelope::before, .envelope::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+        .envelope::before { background: linear-gradient(to top right, #f4b3c4 50%, transparent 50%) left / 50% 100% no-repeat,
+                                        linear-gradient(to top left, #f4b3c4 50%, transparent 50%) right / 50% 100% no-repeat; }
+        .envelope::after { clip-path: polygon(0 0, 100% 0, 50% 58%); background: #fbd3de;
+            transform-origin: top; transition: transform 0.6s ease; }
+        .envelope.opened::after { transform: rotateX(180deg); }
+        .envelope.opened { opacity: 0; transform: translateY(40px) scale(0.9); pointer-events: none; }
+        .env-seal {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1;
+            width: 56px; height: 56px; border-radius: 50%; background: var(--pink-deep);
+            display: flex; align-items: center; justify-content: center; font-size: 24px;
+            box-shadow: 0 4px 12px rgba(120, 30, 60, 0.35);
+        }
+        .env-hint {
+            position: absolute; left: 0; right: 0; top: calc(100% + 18px); text-align: center;
+            font-family: "Caveat", cursive; font-size: 22px; color: var(--ink-soft);
+        }
+        .paper {
+            position: absolute; width: min(90vw, 520px); max-height: 82vh; overflow-y: auto;
+            padding: 36px 34px 30px; border-radius: 10px;
+            background: repeating-linear-gradient(#fffdf8 0 33px, #f3e3e8 33px 34px);
+            box-shadow: 0 30px 70px rgba(120, 60, 90, 0.3);
+            font-family: "Caveat", cursive; font-size: clamp(21px, 3.6vw, 25px); line-height: 34px; color: var(--ink);
+            opacity: 0; transform: translateY(60px) scale(0.95); pointer-events: none;
+            transition: opacity 0.7s ease 0.35s, transform 0.7s cubic-bezier(.2,.8,.3,1) 0.35s;
+        }
+        .paper.show { opacity: 1; transform: none; pointer-events: auto; }
+        .paper-body { white-space: pre-wrap; min-height: 200px; }
+        .paper-sign { text-align: right; margin-top: 14px; color: var(--pink-deep); opacity: 0; transition: opacity 0.8s ease; }
+        .paper-sign.show { opacity: 1; }
+
         /* ============ night sky ============ */
         .sky {
             position: fixed; inset: 0; z-index: 63;
@@ -745,6 +868,8 @@
         <a href="#game">เกมจับคู่ 🎴</a>
         <button id="bouquetBtn">ช่อดอกไม้ 💐</button>
         <button id="skyBtn">ท้องฟ้ากลางคืน 🌌</button>
+        <button id="letterBtn">จดหมาย 💌</button>
+        <button id="xmasBtn">ต้นคริสต์มาส 🎄</button>
     </nav>
 
     <!-- ===== welcome ===== -->
@@ -806,6 +931,31 @@
             <div class="lb-stage" id="lbStage"></div>
             <div class="lb-caption" id="lbCaption"></div>
         </div>
+    </div>
+
+    <!-- ===== christmas tree (three.js) ===== -->
+    <div class="xmas" id="xmas">
+        <div class="xmas-stage" id="xmasStage"></div>
+        <div class="xmas-pops" id="xmasPops"></div>
+        <div class="xmas-finale" id="xmasFinale"></div>
+        <div class="xmas-loading" id="xmasLoading">กำลังจัดต้นคริสต์มาส… 🎄</div>
+        <div class="xmas-title">Merry Christmas kub mas 🎄</div>
+        <div class="xmas-sub" id="xmasSub">ลากเพื่อหมุนต้นไม้ · แตะรูปเพื่อดูใหญ่ · แตะซานต้ากับกวางน้อยสิ 🎅🦌</div>
+        <button class="xmas-btn" id="xmasReplay">จัดต้นใหม่อีกครั้ง ✨</button>
+        <button class="modal-close" id="xmasClose">✕</button>
+    </div>
+
+    <!-- ===== love letter ===== -->
+    <div class="letter" id="letter">
+        <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="เปิดจดหมาย">
+            <div class="env-seal">💗</div>
+            <div class="env-hint">มีจดหมายถึงเธอ — แตะเพื่อเปิดนะ</div>
+        </div>
+        <div class="paper" id="paper">
+            <div class="paper-body" id="paperBody"></div>
+            <div class="paper-sign" id="paperSign">— รักเธอที่สุด 🤍</div>
+        </div>
+        <button class="modal-close" id="letterClose">✕</button>
     </div>
 
     <!-- ===== night sky ===== -->
@@ -1268,7 +1418,7 @@
         }
 
         document.addEventListener("click", (e) => {
-            if (e.target.closest("button, a, .photo-card, .mem-card, .nav, .bouquet, .sky")) return;
+            if (e.target.closest("button, a, .photo-card, .mem-card, .nav, .bouquet, .sky, .letter, .xmas")) return;
             burstHearts(e.clientX, e.clientY, 5);
         });
 
@@ -1300,6 +1450,1104 @@
             if (isMusicPlaying()) { pauseMusic(); setMusicIcon(false); }
             else playMusic();
         });
+
+        /* ================= christmas tree — three.js scene, built up with GSAP ================= */
+        (function () {
+            const overlay = document.getElementById("xmas");
+            const stage = document.getElementById("xmasStage");
+            const subEl = document.getElementById("xmasSub");
+            const loadEl = document.getElementById("xmasLoading");
+            const song = new Audio("christmas.mp3");
+            song.preload = "auto";
+            // the ending starts ~18 s before the song finishes
+            song.addEventListener("timeupdate", () => {
+                if (running && introDone && song.duration && song.currentTime > song.duration - 18) finale();
+            });
+            // photos only (videos can't be a bauble); index kept so a tap opens the gallery lightbox
+            const photos = MEDIA.map((m, i) => ({ ...m, i })).filter((m) => !isVideo(m.f));
+
+            let T, gsap, scene, camera, renderer, composer, clock, tl, dotMap, envMap;
+            let ready = null, running = false, heavy = 0, introDone = false, bgmWasOn = false;
+            const parts = {};                        // things the intro timeline animates
+            const ornaments = [];                    // { pivot, swing, ball, item, ph, picks }
+            const movers = [];                       // per-frame callbacks for the village life
+            let treeRoot, lights, lightBase = [], lightPh = [], snow, snowVel, star, starLight;
+            let spin = 0.25, dragging = false;       // tree spin speed (rad/s) — only the tree turns
+            const night = { k: 1 };                  // 1 = normal; eases to ~0 for the ending, only the tree stays lit
+            let finaleOn = false, finaleTl = null;
+            // ✏️ the message written across the sky when the song ends
+            const FINALE = ["Merry Christmas นะมาส", "รักมาสที่สุดเลย"];
+            const LOOK = { x: 0, y: 2.7, z: 0 };
+
+            /* ---------- load three + gsap only when the page is first opened ---------- */
+            function load() {
+                if (!ready) ready = Promise.all([
+                    import("three"),
+                    import("three/addons/postprocessing/EffectComposer.js"),
+                    import("three/addons/postprocessing/RenderPass.js"),
+                    import("three/addons/postprocessing/UnrealBloomPass.js"),
+                    import("three/addons/postprocessing/OutputPass.js"),
+                    import("three/addons/environments/RoomEnvironment.js"),
+                    import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm")
+                ]).then(([three, ec, rp, bp, op, re, g]) => {
+                    T = three; gsap = g.gsap || g.default;
+                    init(ec.EffectComposer, rp.RenderPass, bp.UnrealBloomPass, op.OutputPass, re.RoomEnvironment);
+                });
+                return ready;
+            }
+
+            /* ---------- helpers ---------- */
+            function canvasTex(w, h, paint) {
+                const c = document.createElement("canvas");
+                c.width = w; c.height = h;
+                paint(c.getContext("2d"), w, h);
+                const t = new T.CanvasTexture(c);
+                t.colorSpace = T.SRGBColorSpace;
+                return t;
+            }
+            const std = (color, extra) => new T.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+            const glowMat = (hex, k = 1.8) => new T.MeshBasicMaterial({ color: new T.Color(hex).multiplyScalar(k), toneMapped: false });
+            function mesh(geo, mat, x = 0, y = 0, z = 0, parent, shadow = true) {
+                const m = new T.Mesh(geo, mat);
+                m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = shadow;
+                (parent || scene).add(m);
+                return m;
+            }
+
+            const TIERS = [0, 1, 2, 3, 4].map((i) => ({ y: 0.85 + i * 0.95, h: 1.95 - i * 0.16, r: 2.45 - i * 0.43 }));
+            function envelope(y) {
+                let r = 0;
+                for (const t of TIERS) if (y >= t.y && y <= t.y + t.h) r = Math.max(r, t.r * (t.y + t.h - y) / t.h);
+                return r;
+            }
+
+            /* ---------- smoke puffs (chimneys + the train), one shared pool of sprites ---------- */
+            const puffs = [];
+            let puffNext = 0;
+            function initSmoke() {
+                const mat = new T.SpriteMaterial({ map: dotMap, color: "#dfe6f5", transparent: true, depthWrite: false, opacity: 0 });
+                for (let k = 0; k < 90; k++) {
+                    const s = new T.Sprite(mat.clone());
+                    s.visible = false; scene.add(s);
+                    puffs.push({ s, life: 1 });
+                }
+                movers.push((dt) => {
+                    for (const p of puffs) {
+                        if (p.life >= 1) continue;
+                        p.life = Math.min(1, p.life + dt / 2.6);
+                        p.s.position.y += dt * 0.55; p.s.position.x += dt * 0.18;
+                        p.s.scale.setScalar(0.25 + p.life * 0.9);
+                        p.s.material.opacity = 0.55 * (1 - p.life);
+                        if (p.life >= 1) p.s.visible = false;
+                    }
+                });
+            }
+            function puff(v3) {
+                const p = puffs[puffNext++ % puffs.length];
+                p.life = 0; p.s.visible = true; p.s.position.copy(v3);
+            }
+
+            /* ---------- the tree (inside treeRoot — the only thing that turns) ---------- */
+            function buildTree() {
+                treeRoot = new T.Group();
+                scene.add(treeRoot);
+                parts.trunk = mesh(new T.CylinderGeometry(0.32, 0.44, 1.1, 12), std("#8a5a3c"), 0, 0.55, 0, treeRoot);
+                parts.tiers = TIERS.map((t, i) => {
+                    const pivot = new T.Group();              // scale from the tier's base, not its middle
+                    pivot.position.y = t.y; treeRoot.add(pivot);
+                    const geo = new T.ConeGeometry(t.r, t.h, 14, 4);
+                    const pos = geo.attributes.position;
+                    for (let k = 0; k < pos.count; k++) {      // jitter so it reads hand-made, not CAD
+                        const yy = pos.getY(k);
+                        if (yy > t.h / 2 - 1e-3) continue;
+                        const s = 1 + (Math.random() - 0.5) * 0.12;
+                        pos.setXYZ(k, pos.getX(k) * s, yy + (Math.random() - 0.5) * 0.06, pos.getZ(k) * s);
+                    }
+                    geo.computeVertexNormals();
+                    mesh(geo, std(i % 2 ? "#2f9a5c" : "#278a51", { flatShading: true }), 0, t.h / 2, 0, pivot);
+                    mesh(new T.ConeGeometry(t.r * 0.42, t.h * 0.4, 14, 1), std("#ffffff", { flatShading: true, roughness: 1 }), 0, t.h * 0.8, 0, pivot);
+                    return pivot;
+                });
+
+                const spiralPts = (phase, turns, off) => {
+                    const pts = [];
+                    for (let k = 0; k <= 260; k++) {
+                        const f = k / 260, y = 1.05 + f * 4.75, a = phase + f * turns * Math.PI * 2;
+                        const r = Math.max(envelope(y), 0.12) * 0.98 + off;
+                        pts.push(new T.Vector3(Math.cos(a) * r, y - 0.09 * Math.abs(Math.sin(a * 2.5)), Math.sin(a) * r));
+                    }
+                    return new T.CatmullRomCurve3(pts);
+                };
+                parts.garlands = [
+                    { c: spiralPts(0, 4.2, 0.06), col: "#ffd25a", em: "#a86f00", r: 0.035 },
+                    { c: spiralPts(Math.PI, 4.2, 0.05), col: "#ff8fab", em: "#7a1d3c", r: 0.03 }
+                ].map((g) => {
+                    const geo = new T.TubeGeometry(g.c, 600, g.r, 6, false);
+                    const m = mesh(geo, std(g.col, { metalness: 0.6, roughness: 0.3, emissive: g.em, emissiveIntensity: 0.6 }), 0, 0, 0, treeRoot, false);
+                    geo.setDrawRange(0, 0);
+                    return m;
+                });
+
+                const lightCurve = spiralPts(Math.PI / 2, 5, 0.1);
+                const N = 150, COLS = ["#ffe08a", "#ff8fab", "#9fe3ff", "#c9a7eb", "#ffffff", "#ffb36b"];
+                lights = new T.InstancedMesh(new T.SphereGeometry(0.055, 10, 8), new T.MeshBasicMaterial({ toneMapped: false }), N);
+                const m4 = new T.Matrix4();
+                for (let k = 0; k < N; k++) {
+                    const p = lightCurve.getPointAt(k / (N - 1));
+                    m4.makeTranslation(p.x, p.y, p.z); lights.setMatrixAt(k, m4);
+                    lightBase.push(new T.Color(COLS[k % COLS.length])); lightPh.push(Math.random() * 6.28);
+                    lights.setColorAt(k, lightBase[k]);
+                }
+                lights.count = 0;
+                treeRoot.add(lights);
+
+                const sh = new T.Shape();
+                for (let k = 0; k < 10; k++) {
+                    const a = k / 10 * Math.PI * 2 + Math.PI / 2, r = k % 2 ? 0.24 : 0.58;
+                    k ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                }
+                const sg = new T.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 3 });
+                sg.center();
+                star = mesh(sg, std("#ffd25a", { metalness: 0.5, roughness: 0.25, emissive: "#ffb000", emissiveIntensity: 0.12, envMap }), 0, 6.28, 0, scene);
+                starLight = new T.PointLight("#ffcf70", 0, 7, 1.6);
+                starLight.position.set(0, 6.2, 0.4); scene.add(starLight);
+            }
+
+            /* ---------- photo baubles: glossy glass balls with the photo set into the front ---------- */
+            function buildOrnaments() {
+                const loader = new T.TextureLoader();
+                const COLS = ["#d6234a", "#e0a526", "#7b4fc4", "#e8577e", "#2f8f6b", "#c0c8d8"];
+                const R = 0.4, CAP = 1.0;                       // CAP = half-angle of the photo window
+                const bodyGeo = new T.SphereGeometry(R, 40, 28);
+                const photoGeo = new T.SphereGeometry(R * 1.004, 32, 24, Math.PI / 2 - CAP, CAP * 2, Math.PI / 2 - CAP, CAP * 2);
+                const rimGeo = new T.TorusGeometry(R * Math.sin(CAP), 0.022, 10, 48);
+                const crownGeo = new T.CylinderGeometry(0.075, 0.09, 0.12, 16);
+                const loopGeo = new T.TorusGeometry(0.04, 0.012, 8, 16);
+                const gold = new T.MeshPhysicalMaterial({ color: "#e6b84a", metalness: 1, roughness: 0.22, envMap });
+
+                photos.forEach((item, k) => {
+                    const f = (k + 0.5) / photos.length;
+                    const yc = 1.3 + f * 3.85;                       // bauble centre height
+                    const a = k * 2.39996 + 0.6;                    // golden angle — even spread, no rows
+                    const r = Math.max(envelope(yc), 0.3) + 0.2;
+                    const drop = 0.32 + R;                           // string length + radius
+
+                    const pivot = new T.Group();                    // hang point on the branch, facing outward
+                    pivot.position.set(Math.cos(a) * r, yc + drop, Math.sin(a) * r);
+                    pivot.lookAt(pivot.position.x * 2, pivot.position.y, pivot.position.z * 2);
+                    treeRoot.add(pivot);
+                    const swing = new T.Group(); pivot.add(swing);
+                    const ball = new T.Group(); ball.position.y = -drop; swing.add(ball);
+
+                    const col = COLS[k % COLS.length];
+                    const body = mesh(bodyGeo, new T.MeshPhysicalMaterial({ color: col, metalness: 0.45, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04, envMap, envMapIntensity: 0.8 }), 0, 0, 0, ball);
+                    const tex = loader.load("media/" + encodeURIComponent(item.f), (t) => {
+                        const ar = t.image.width / t.image.height;   // crop the middle square
+                        if (ar > 1) { t.repeat.set(1 / ar, 1); t.offset.set((1 - 1 / ar) / 2, 0); }
+                        else { t.repeat.set(1, ar); t.offset.set(0, (1 - ar) / 2); }
+                    });
+                    tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+                    const photo = mesh(photoGeo, new T.MeshPhysicalMaterial({ map: tex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, envMap, envMapIntensity: 0.35 }), 0, 0, 0, ball, false);
+                    mesh(rimGeo, gold, 0, 0, R * Math.cos(CAP), ball, false);
+                    mesh(crownGeo, gold, 0, R + 0.03, 0, ball, false);
+                    mesh(loopGeo, gold, 0, R + 0.11, 0, ball, false);
+                    const str = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, 0), new T.Vector3(0, -(drop - R - 0.14), 0)]),
+                        new T.LineBasicMaterial({ color: "#f3e2a8" }));
+                    swing.add(str);
+                    body.userData.idx = photo.userData.idx = k;
+                    ornaments.push({ pivot, swing, ball, item, ph: Math.random() * 6.28, picks: [body, photo] });
+                });
+            }
+
+            function snowman(x, z, s, rotY) {
+                const g = new T.Group();
+                g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(s);
+                scene.add(g);
+                const white = std("#ffffff", { roughness: 0.95, emissive: "#22305a", emissiveIntensity: 0.1 });
+                const dark = std("#2d2430", { roughness: 0.4 });
+                const pink = std("#ff6f93", { roughness: 0.8 });
+                const ball = (r, y) => mesh(new T.SphereGeometry(r, 32, 24), white, 0, y, 0, g);
+                const pieces = [ball(0.62, 0.55), ball(0.45, 1.42), ball(0.33, 2.08)];
+                [-1, 1].forEach((sd) => {
+                    mesh(new T.SphereGeometry(0.045, 12, 10), dark, sd * 0.11, 0.07, 0.29, pieces[2]);
+                    mesh(new T.SphereGeometry(0.06, 12, 10), std("#ffb3c8"), sd * 0.19, -0.05, 0.26, pieces[2]).scale.z = 0.4;
+                });
+                mesh(new T.ConeGeometry(0.055, 0.3, 12), std("#ff9a3c"), 0, 0.03, 0.44, pieces[2]).rotation.x = Math.PI / 2;
+                for (let k = 0; k < 5; k++) {
+                    const a = Math.PI * (0.25 + k * 0.125);
+                    mesh(new T.SphereGeometry(0.022, 8, 6), dark, Math.cos(a) * 0.13, -0.08 - Math.sin(a) * 0.04, 0.3, pieces[2]);
+                }
+                [0.1, -0.08, -0.26].forEach((yy) => mesh(new T.SphereGeometry(0.05, 12, 10), pink, 0, yy, 0.44, pieces[1]));
+                mesh(new T.TorusGeometry(0.33, 0.085, 12, 32), pink, 0, 0.34, 0, pieces[1]).rotation.x = Math.PI / 2;
+                mesh(new T.BoxGeometry(0.16, 0.42, 0.06), pink, 0.16, 0.12, 0.33, pieces[1]).rotation.z = 0.25;
+                const hat = new T.Group(); hat.position.y = 0.26; pieces[2].add(hat);
+                mesh(new T.CylinderGeometry(0.34, 0.34, 0.05, 28), std("#e8577e"), 0, 0, 0, hat);
+                mesh(new T.CylinderGeometry(0.21, 0.23, 0.36, 28), std("#e8577e"), 0, 0.2, 0, hat);
+                mesh(new T.CylinderGeometry(0.235, 0.235, 0.08, 28), std("#ffffff"), 0, 0.07, 0, hat);
+                const arms = [-1, 1].map((sd) => {
+                    const shoulder = new T.Group(); shoulder.position.set(sd * 0.4, 0.12, 0); pieces[1].add(shoulder);
+                    const arm = mesh(new T.CylinderGeometry(0.025, 0.035, 0.75, 6), std("#8a5a3c"), sd * 0.3, 0.12, 0, shoulder);
+                    arm.rotation.z = sd * -1.0;
+                    const twig = mesh(new T.CylinderGeometry(0.015, 0.02, 0.22, 5), std("#8a5a3c"), sd * 0.06, 0.3, 0, arm);
+                    twig.rotation.z = sd * 0.7;
+                    return { shoulder, sd };
+                });
+                const ph = Math.random() * 6;
+                movers.push((dt, t) => {           // wave hello, and a little bob
+                    arms.forEach(({ shoulder, sd }) => { shoulder.rotation.z = sd * (0.25 + Math.sin(t * (sd > 0 ? 4 : 1.6) + ph) * (sd > 0 ? 0.35 : 0.1)); });
+                    pieces[2].rotation.z = Math.sin(t * 1.4 + ph) * 0.06;
+                });
+                return { pieces, hat };
+            }
+
+            function gift(x, z, w, h, d, rot, col, rib) {
+                const g = new T.Group();
+                g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
+                const m = std(col, { roughness: 0.55 }), r = std(rib, { roughness: 0.35, metalness: 0.3 });
+                mesh(new T.BoxGeometry(w, h, d), m, 0, h / 2, 0, g);
+                mesh(new T.BoxGeometry(w * 1.02, h * 1.02, d * 0.16), r, 0, h / 2, 0, g);
+                mesh(new T.BoxGeometry(w * 0.16, h * 1.02, d * 1.02), r, 0, h / 2, 0, g);
+                [-1, 1].forEach((sd) => {
+                    const loop = mesh(new T.TorusGeometry(Math.min(w, d) * 0.17, 0.035, 8, 20), r, sd * w * 0.13, h + 0.08, 0, g);
+                    loop.rotation.y = Math.PI / 2; loop.rotation.x = sd * 0.5;
+                });
+                return g;
+            }
+
+            /* ---------- a little santa with your face, holding flowers — tap him ---------- */
+            function buildSanta() {
+                const g = new T.Group();
+                g.position.set(2.35, 0, 3.4);
+                g.rotation.y = -0.18;                      // turned toward the camera
+                g.scale.setScalar(1.55);
+                scene.add(g);
+                const body = new T.Group(); g.add(body);   // bobs while the feet stay put
+                const red = std("#d6233f", { roughness: 0.6 }), fur = std("#ffffff", { roughness: 1 });
+                const black = std("#2d2430", { roughness: 0.5 });
+                // boots and a round red coat
+                [-1, 1].forEach((sd) => mesh(new T.SphereGeometry(0.12, 16, 12), black, sd * 0.13, 0.08, 0.04, g).scale.set(1, 0.7, 1.4));
+                mesh(new T.SphereGeometry(0.36, 32, 24), red, 0, 0.5, 0, body).scale.set(1, 1.05, 0.9);
+                mesh(new T.TorusGeometry(0.33, 0.07, 12, 32), fur, 0, 0.2, 0, body).rotation.x = Math.PI / 2;
+                mesh(new T.TorusGeometry(0.36, 0.045, 10, 32), black, 0, 0.47, 0, body).rotation.x = Math.PI / 2;
+                mesh(new T.BoxGeometry(0.13, 0.1, 0.05), std("#e6b84a", { metalness: 0.9, roughness: 0.3, envMap }), 0, 0.47, 0.34, body);
+                // head: your face on the front, framed by a fluffy beard ring
+                const head = new T.Group(); head.position.y = 1.12; body.add(head);
+                mesh(new T.SphereGeometry(0.3, 32, 24), std("#ffd9c4"), 0, 0, 0, head);
+                const faceTex = new T.TextureLoader().load("media/santa-face.jpg", (t) => {
+                    const ar = t.image.width / t.image.height;   // any photo works: take the middle square
+                    if (ar > 1) { t.repeat.set(1 / ar, 1); t.offset.set((1 - 1 / ar) / 2, 0); }
+                    else { t.repeat.set(1, ar); t.offset.set(0, (1 - ar) / 2); }
+                });
+                faceTex.colorSpace = T.SRGBColorSpace;
+                mesh(new T.CircleGeometry(0.27, 48), new T.MeshBasicMaterial({ map: faceTex }), 0, 0, 0.3, head, false);
+                for (let k = 0; k < 18; k++) {
+                    const a = k / 18 * Math.PI * 2;
+                    const puffR = a > Math.PI * 1.15 && a < Math.PI * 1.85 ? 0.08 : 0.055;   // beard thicker at the chin
+                    mesh(new T.SphereGeometry(puffR, 12, 10), fur, Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0.24, head, false);
+                }
+                // hat flopping to one side, with a pom-pom
+                const hat = new T.Group(); hat.position.y = 0.27; head.add(hat);
+                mesh(new T.TorusGeometry(0.25, 0.065, 12, 32), fur, 0, 0, 0, hat).rotation.x = Math.PI / 2;
+                const cone = mesh(new T.ConeGeometry(0.24, 0.5, 24), red, 0.05, 0.24, 0, hat);
+                cone.rotation.z = -0.35;
+                const pom = mesh(new T.SphereGeometry(0.07, 14, 12), fur, 0.2, 0.47, 0, hat);
+                // arms reaching forward to hold the bouquet
+                [-1, 1].forEach((sd) => {
+                    const arm = mesh(new T.CylinderGeometry(0.07, 0.08, 0.38, 12), red, sd * 0.3, 0.62, 0.18, body);
+                    arm.rotation.set(1.1, 0, sd * 0.45);
+                    mesh(new T.SphereGeometry(0.075, 12, 10), std("#2d2430"), sd * 0.16, 0.5, 0.36, body);   // mittens
+                });
+                // the bouquet: a pink paper cone with little blooms
+                const bq = new T.Group(); bq.position.set(0, 0.55, 0.42); bq.rotation.x = 0.35; body.add(bq);
+                mesh(new T.ConeGeometry(0.16, 0.36, 16, 1, true), std("#ffb3c8", { side: T.DoubleSide, roughness: 0.8 }), 0, 0.08, 0, bq).rotation.x = Math.PI;
+                const BLOOMS = ["#ff4f7b", "#ff8fab", "#ffffff", "#ffd25a", "#c9a7eb", "#ff6f93", "#e8577e"];
+                for (let k = 0; k < 9; k++) {
+                    const a = k * 2.39996, r = k ? 0.06 + (k % 3) * 0.03 : 0;
+                    const bl = mesh(new T.SphereGeometry(0.055, 12, 10), std(BLOOMS[k % BLOOMS.length], { roughness: 0.6 }), Math.cos(a) * r, 0.29 + (k % 2) * 0.03, Math.sin(a) * r, bq, false);
+                    bl.scale.y = 0.75;
+                    mesh(new T.SphereGeometry(0.022, 8, 6), std("#ffd25a"), 0, 0.045, 0, bl, false);
+                }
+                [-1, 1].forEach((sd) => mesh(new T.SphereGeometry(0.05, 8, 6), std("#5dbb7a"), sd * 0.14, 0.24, 0, bq, false).scale.set(1.4, 0.5, 0.8));
+
+                movers.push((dt, t) => {
+                    body.position.y = Math.abs(Math.sin(t * 2.2)) * 0.035;
+                    body.rotation.z = Math.sin(t * 1.1) * 0.05;
+                    hat.rotation.z = Math.sin(t * 2.2) * 0.08;
+                    pom.position.x = 0.2 + Math.sin(t * 2.2 + 0.6) * 0.02;
+                });
+                return { g, body, head };
+            }
+
+            /* tap santa: "รักมาส" floats up while hearts, gifts and snow burst out of him */
+            const popLayer = document.getElementById("xmasPops");
+            function popWord(at, text) {
+                const p = at.clone().project(camera);
+                const r = stage.getBoundingClientRect();
+                const word = document.createElement("div");
+                word.className = "love-pop";
+                word.textContent = text;
+                word.style.left = ((p.x + 1) / 2 * r.width) + "px";
+                word.style.top = ((1 - p.y) / 2 * r.height) + "px";
+                word.style.setProperty("--tilt", (Math.random() * 16 - 8) + "deg");
+                popLayer.appendChild(word);
+                word.addEventListener("animationend", () => word.remove());
+            }
+
+            let heartGeo = null;
+            function burstAt(at, count = 16) {
+                if (!heartGeo) {
+                    const sh = new T.Shape();
+                    sh.moveTo(0, 0.25);
+                    sh.bezierCurveTo(0, 0.4, -0.3, 0.42, -0.3, 0.17);
+                    sh.bezierCurveTo(-0.3, -0.05, 0, -0.15, 0, -0.32);
+                    sh.bezierCurveTo(0, -0.15, 0.3, -0.05, 0.3, 0.17);
+                    sh.bezierCurveTo(0.3, 0.42, 0, 0.4, 0, 0.25);
+                    heartGeo = new T.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+                    heartGeo.center();
+                }
+                const COLS = ["#ff4f7b", "#ff8fab", "#e8577e", "#ffb3c8"];
+                for (let k = 0; k < count; k++) {
+                    let m;
+                    if (k % 3 === 2) {                    // a tiny present
+                        m = new T.Group();
+                        const c = ["#ff8fab", "#c9a7eb", "#7cc9a8", "#f3c969"][k % 4];
+                        mesh(new T.BoxGeometry(0.16, 0.16, 0.16), std(c), 0, 0, 0, m, false);
+                        mesh(new T.BoxGeometry(0.17, 0.17, 0.04), std("#ffffff"), 0, 0, 0, m, false);
+                        mesh(new T.BoxGeometry(0.04, 0.17, 0.17), std("#ffffff"), 0, 0, 0, m, false);
+                        scene.add(m);
+                    } else {
+                        m = mesh(heartGeo, std(COLS[k % COLS.length], { roughness: 0.35, emissive: COLS[k % COLS.length], emissiveIntensity: 0.25 }), 0, 0, 0, scene, false);
+                        m.scale.setScalar(0.35 + Math.random() * 0.25);
+                    }
+                    m.position.copy(at);
+                    const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 1.2;
+                    const life = 1.6 + Math.random() * 0.6;
+                    const end = m.scale.x;
+                    gsap.fromTo(m.scale, { x: 0.01, y: 0.01, z: 0.01 }, { x: end, y: end, z: end, duration: 0.3, ease: "back.out(3)" });
+                    gsap.to(m.position, { x: at.x + Math.cos(a) * sp, z: at.z + Math.sin(a) * sp * 0.6 + 0.4, duration: life, ease: "power1.out" });
+                    gsap.to(m.position, { y: at.y + 1.2 + Math.random() * 1.2, duration: life, ease: "sine.out" });
+                    gsap.to(m.rotation, { y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 3, duration: life });
+                    gsap.to(m.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.4, delay: life - 0.4, onComplete: () => scene.remove(m) });
+                }
+                for (let k = 0; k < 14; k++) puff(at.clone().add(new T.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.6)));
+                heavy = Math.max(heavy, 2.5);
+            }
+
+            function loveBurst() {
+                const s = parts.santa;
+                gsap.fromTo(s.body.position, { y: 0 }, { y: 0.35, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out" });
+                gsap.fromTo(s.head.rotation, { z: 0 }, { z: 0.25, duration: 0.15, yoyo: true, repeat: 3, ease: "sine.inOut" });
+                const at = s.head.getWorldPosition(new T.Vector3());
+                popWord(at, "รักมาส");
+                burstAt(at);
+            }
+
+            /* ---------- mas in a reindeer onesie, standing beside santa — tap her for a hug ---------- */
+            function buildMas() {
+                const g = new T.Group();
+                g.position.set(1.2, 0, 3.75);
+                g.rotation.y = 0.05;
+                g.scale.setScalar(1.45);
+                scene.add(g);
+                const body = new T.Group(); g.add(body);
+                const fluff = std("#b57d52", { roughness: 0.95 }), cream = std("#f6e3cc", { roughness: 1 });
+                const dark = std("#5a3826", { roughness: 0.6 });
+                [-1, 1].forEach((sd) => mesh(new T.SphereGeometry(0.11, 16, 12), dark, sd * 0.12, 0.07, 0.04, g).scale.set(1, 0.7, 1.4));   // hooves
+                mesh(new T.SphereGeometry(0.33, 32, 24), fluff, 0, 0.48, 0, body).scale.set(1, 1.08, 0.9);
+                mesh(new T.SphereGeometry(0.2, 24, 18), cream, 0, 0.45, 0.22, body).scale.set(1, 1.2, 0.5);           // belly patch
+                mesh(new T.TorusGeometry(0.2, 0.05, 10, 28), std("#ff6f93"), 0, 0.82, 0, body).rotation.x = Math.PI / 2;   // pink scarf
+                const bell = mesh(new T.SphereGeometry(0.06, 14, 12), std("#e6b84a", { metalness: 0.9, roughness: 0.25, envMap }), 0, 0.76, 0.2, body);
+                // hood with her face, ears, antlers and a shiny red nose on top
+                const head = new T.Group(); head.position.y = 1.08; body.add(head);
+                mesh(new T.SphereGeometry(0.31, 32, 24), fluff, 0, 0, -0.02, head);
+                const faceTex = new T.TextureLoader().load("media/mas-face.jpg", (t) => {
+                    const ar = t.image.width / t.image.height;   // any photo works: take the middle square
+                    if (ar > 1) { t.repeat.set(1 / ar, 1); t.offset.set((1 - 1 / ar) / 2, 0); }
+                    else { t.repeat.set(1, ar); t.offset.set(0, (1 - ar) / 2); }
+                });
+                faceTex.colorSpace = T.SRGBColorSpace;
+                mesh(new T.CircleGeometry(0.25, 48), new T.MeshBasicMaterial({ map: faceTex }), 0, -0.01, 0.29, head, false);
+                mesh(new T.TorusGeometry(0.255, 0.04, 10, 40), cream, 0, -0.01, 0.28, head, false);                  // fluffy hood rim
+                [-1, 1].forEach((sd) => {
+                    const ear = mesh(new T.SphereGeometry(0.08, 14, 10), fluff, sd * 0.3, 0.12, 0, head);
+                    ear.scale.set(0.5, 1.2, 0.4); ear.rotation.z = sd * -0.9;
+                    const antler = new T.Group(); antler.position.set(sd * 0.14, 0.26, -0.02); antler.rotation.z = sd * -0.35; head.add(antler);
+                    mesh(new T.CylinderGeometry(0.022, 0.03, 0.34, 8), dark, 0, 0.17, 0, antler, false);
+                    [0.12, 0.24].forEach((yy, i) => {
+                        const tine = mesh(new T.CylinderGeometry(0.016, 0.02, 0.14, 6), dark, sd * 0.05, yy, 0, antler, false);
+                        tine.rotation.z = sd * -0.9 + i * sd * 0.2;
+                    });
+                });
+                mesh(new T.SphereGeometry(0.06, 14, 12), glowMat("#ff3b4f", 1.3), 0, 0.27, 0.22, head, false);       // rudolph nose
+                // arms, one holding a candy cane
+                [-1, 1].forEach((sd) => {
+                    const arm = mesh(new T.CylinderGeometry(0.065, 0.075, 0.34, 12), fluff, sd * 0.31, 0.6, 0.1, body);
+                    arm.rotation.set(0.6, 0, sd * 0.5);
+                    mesh(new T.SphereGeometry(0.07, 12, 10), dark, sd * 0.36, 0.46, 0.22, body);
+                });
+                const cane = new T.Group(); cane.position.set(0.36, 0.46, 0.24); body.add(cane);
+                mesh(new T.CylinderGeometry(0.025, 0.025, 0.42, 10), std("#ffffff"), 0, 0.12, 0, cane, false);
+                mesh(new T.TorusGeometry(0.07, 0.025, 8, 16, Math.PI), std("#e8233f"), -0.07, 0.33, 0, cane, false);
+                const ph = 1.7;
+                movers.push((dt, t) => {
+                    body.position.y = Math.abs(Math.sin(t * 2.2 + ph)) * 0.03;
+                    body.rotation.z = Math.sin(t * 1.1 + ph) * 0.05;
+                    bell.position.x = Math.sin(t * 4.4) * 0.02;
+                });
+                return { g, body, head, home: g.position.clone(), rot: g.rotation.y };
+            }
+
+            let hugging = false;
+            function hug() {
+                if (hugging) return;
+                hugging = true;
+                const a = parts.mas, b = parts.santa;
+                const mid = a.g.position.clone().lerp(b.g.position, 0.5);
+                const tl2 = gsap.timeline({ onComplete: () => { hugging = false; } });
+                // turn toward each other and scoot together
+                tl2.to(a.g.position, { x: mid.x - 0.33, z: mid.z, duration: 0.55, ease: "back.out(1.6)" }, 0);
+                tl2.to(b.g.position, { x: mid.x + 0.38, z: mid.z, duration: 0.55, ease: "back.out(1.6)" }, 0);
+                tl2.to(a.g.rotation, { y: 0.7, duration: 0.5 }, 0);   // half-turn so both faces stay visible
+                tl2.to(b.g.rotation, { y: -0.7, duration: 0.5 }, 0);
+                tl2.to(a.head.rotation, { z: -0.28, duration: 0.4 }, 0.35);
+                tl2.to(b.head.rotation, { z: 0.28, duration: 0.4 }, 0.35);
+                tl2.call(() => {
+                    const top = mid.clone(); top.y = 2.3;
+                    popWord(top, "กอดๆ รักกันนะ");
+                    burstAt(top, 20);
+                }, null, 0.55);
+                // a happy squeeze
+                tl2.to([a.body.scale, b.body.scale], { x: 1.08, y: 0.94, duration: 0.18, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.6);
+                // and back to their spots
+                tl2.to(a.g.position, { x: a.home.x, z: a.home.z, duration: 0.7, ease: "power2.inOut" }, 2.6);
+                tl2.to(b.g.position, { x: b.home.x, z: b.home.z, duration: 0.7, ease: "power2.inOut" }, 2.6);
+                tl2.to(a.g.rotation, { y: a.rot, duration: 0.7 }, 2.6);
+                tl2.to(b.g.rotation, { y: b.rot, duration: 0.7 }, 2.6);
+                tl2.to([a.head.rotation, b.head.rotation], { z: 0, duration: 0.5 }, 2.6);
+            }
+
+            /* ---------- sky show: an aurora, and heart-shaped fireworks over the village ---------- */
+            function buildSkyShow() {
+                const mat = new T.ShaderMaterial({
+                    uniforms: { uT: { value: 0 }, uK: { value: 1 } },
+                    transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide,
+                    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+                    fragmentShader: [
+                        "varying vec2 vUv; uniform float uT; uniform float uK;",
+                        "void main(){",
+                        "  float x = vUv.x * 6.0;",
+                        "  float wave = sin(x * 1.3 + uT * 0.35) * 0.12 + sin(x * 3.1 - uT * 0.6) * 0.05;",
+                        "  float y = vUv.y - 0.22 - wave;",
+                        "  float band = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.18, 0.75, y));",
+                        "  float streak = 0.55 + 0.45 * sin(vUv.x * 90.0 + sin(vUv.x * 9.0 + uT * 0.8) * 4.0);",
+                        "  float edge = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);",
+                        "  vec3 col = mix(vec3(0.45, 1.0, 0.8), vec3(1.0, 0.45, 0.78), smoothstep(0.05, 0.45, y));",
+                        "  col = mix(col, vec3(0.7, 0.5, 1.0), smoothstep(0.4, 0.7, y));",
+                        "  gl_FragColor = vec4(col, band * streak * edge * 0.42 * uK);",
+                        "}"].join("\n")
+                });
+                const aurora = new T.Mesh(new T.PlaneGeometry(90, 22, 1, 1), mat);
+                aurora.position.set(0, 15.5, -40);
+                scene.add(aurora);
+
+                // fireworks: one shared particle pool, coloured above 1 so the bloom makes them glow
+                const N = 700;
+                const pos = new Float32Array(N * 3).fill(-999), col = new Float32Array(N * 3);
+                const vel = new Float32Array(N * 3), life = new Float32Array(N), base = new Float32Array(N * 3);
+                const geo = new T.BufferGeometry();
+                geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+                geo.setAttribute("color", new T.BufferAttribute(col, 3));
+                const pts = new T.Points(geo, new T.PointsMaterial({ size: 0.32, map: dotMap, vertexColors: true, transparent: true,
+                    depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+                pts.frustumCulled = false;
+                scene.add(pts);
+                let next = 0, wait = 3, rockets = [];
+                const C = new T.Color();
+                const spawn = (x, y, z, vx, vy, vz, l, hex, k = 1) => {
+                    const i = next++ % N;
+                    pos.set([x, y, z], i * 3); vel.set([vx, vy, vz], i * 3); life[i] = l;
+                    C.set(hex).multiplyScalar(k); base.set([C.r, C.g, C.b], i * 3);
+                    return i;
+                };
+                const HUES = ["#ff4f7b", "#ff8fab", "#ffd25a", "#c9a7eb", "#9fe3ff"];
+                movers.push((dt, t) => {
+                    mat.uniforms.uT.value = t;
+                    mat.uniforms.uK.value = night.k;
+                    if (introDone && night.k > 0.9 && (wait -= dt) <= 0) {     // launch a rocket every few seconds
+                        wait = 2.5 + Math.random() * 2.5;
+                        const hex = HUES[Math.floor(Math.random() * HUES.length)];
+                        rockets.push({ x: (Math.random() - 0.5) * 18, z: -16 - Math.random() * 6, y: 1, top: 9 + Math.random() * 4, hex, trail: 0 });
+                    }
+                    rockets = rockets.filter((r) => {
+                        r.y += dt * 9; r.trail += dt;
+                        if (r.trail > 0.03) { r.trail = 0; spawn(r.x, r.y, r.z, 0, -0.5, 0, 0.45, "#ffe9b0", 1.5); }
+                        if (r.y < r.top) return true;
+                        // burst into a heart facing the camera, plus a sprinkle of sparks
+                        for (let k = 0; k < 90; k++) {
+                            const a = k / 90 * Math.PI * 2;
+                            const hx = 16 * Math.pow(Math.sin(a), 3) / 17;
+                            const hy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17;
+                            spawn(r.x, r.y, r.z, hx * 3.2, hy * 3.2 + 0.4, (Math.random() - 0.5) * 0.4, 1.7 + Math.random() * 0.3, r.hex, 2.2);
+                        }
+                        for (let k = 0; k < 30; k++) {
+                            const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 2.5;
+                            spawn(r.x, r.y, r.z, Math.cos(a) * sp, Math.sin(a) * sp, (Math.random() - 0.5) * 2, 1 + Math.random() * 0.6, "#fff4d6", 1.8);
+                        }
+                        return false;
+                    });
+                    for (let i = 0; i < N; i++) {
+                        if (life[i] <= 0) continue;
+                        life[i] -= dt;
+                        const j = i * 3;
+                        vel[j + 1] -= dt * 1.1;                            // gravity
+                        vel[j] *= 1 - dt * 0.9; vel[j + 1] *= 1 - dt * 0.9; vel[j + 2] *= 1 - dt * 0.9;   // drag
+                        pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+                        const f = Math.max(life[i], 0) * (0.75 + 0.25 * Math.sin(t * 30 + i));   // fade + twinkle
+                        col[j] = base[j] * f; col[j + 1] = base[j + 1] * f; col[j + 2] = base[j + 2] * f;
+                        if (life[i] <= 0) { col[j] = col[j + 1] = col[j + 2] = 0; }
+                    }
+                    geo.attributes.position.needsUpdate = true;
+                    geo.attributes.color.needsUpdate = true;
+                });
+            }
+
+            /* ---------- the ending: as the song winds down the village sleeps, the snow stops,
+                          only the tree stays lit, and a message writes itself across the sky ---------- */
+            const finaleEl = document.getElementById("xmasFinale");
+            const titleEl = overlay.querySelector(".xmas-title");
+            function finale() {
+                if (finaleOn) return;
+                finaleOn = true;
+                subEl.classList.remove("show");
+                finaleTl = gsap.timeline();
+                finaleTl.to(night, { k: 0.03, duration: 6, ease: "sine.inOut" }, 0);
+                finaleTl.to(titleEl, { opacity: 0, duration: 1.5 }, 2);
+                finaleTl.call(() => {
+                    finaleEl.innerHTML = FINALE.map((line, i) =>
+                        `<svg viewBox="0 0 1000 120" preserveAspectRatio="xMidYMid meet"><text x="500" y="88" text-anchor="middle" style="--d:${i * 3.2}s">${line}</text></svg>`).join("");
+                    finaleEl.classList.add("show");
+                }, null, 4.5);
+            }
+            function resetFinale() {
+                finaleOn = false;
+                if (finaleTl) finaleTl.kill();
+                night.k = 1;
+                titleEl.style.opacity = "";
+                finaleEl.classList.remove("show");
+                finaleEl.innerHTML = "";
+            }
+
+            /* ---------- the village behind: houses with warm windows, smoke, a toy train, santa ---------- */
+            function house(x, z, w, h, d, wall, scale) {
+                const g = new T.Group();
+                g.position.set(x, 0, z); g.scale.setScalar(scale); scene.add(g);
+                g.lookAt(0, 0, 0);
+                mesh(new T.BoxGeometry(w, h, d), std(wall, { roughness: 0.9 }), 0, h / 2, 0, g, false);
+                const sh = new T.Shape();
+                sh.moveTo(-w / 2 - 0.18, 0); sh.lineTo(w / 2 + 0.18, 0); sh.lineTo(0, w * 0.55); sh.closePath();
+                const roofGeo = new T.ExtrudeGeometry(sh, { depth: d + 0.3, bevelEnabled: false });
+                roofGeo.translate(0, 0, -(d + 0.3) / 2);
+                mesh(roofGeo, std("#f6f9ff", { roughness: 1 }), 0, h, 0, g, false);
+                const chim = new T.Vector3(w * 0.26, h + w * 0.42, -d * 0.15);
+                mesh(new T.BoxGeometry(0.22, 0.5, 0.22), std("#9b5b4a"), chim.x, chim.y, chim.z, g, false);
+                // windows + door on the side that faces the tree
+                const winMats = [];
+                [-1, 1].forEach((sd) => {
+                    const m = glowMat("#ffcf7a", 1.4); winMats.push(m);
+                    mesh(new T.PlaneGeometry(0.3, 0.3), m, sd * w * 0.27, h * 0.6, d / 2 + 0.01, g, false);
+                });
+                mesh(new T.PlaneGeometry(0.28, 0.5), std("#6b3f2e"), 0, 0.25, d / 2 + 0.01, g, false);
+                mesh(new T.TorusGeometry(0.07, 0.025, 8, 16), std("#2f8f57"), 0, 0.42, d / 2 + 0.03, g, false);   // door wreath
+                const top = new T.Vector3(); let acc = Math.random();
+                const ph = Math.random() * 6;
+                movers.push((dt, t) => {
+                    acc += dt;
+                    if (acc > 0.45 && night.k > 0.5) { acc = 0; puff(g.localToWorld(top.copy(chim).setY(chim.y + 0.3))); }
+                    winMats.forEach((m, i) => m.color.setRGB(1, 0.81, 0.48).multiplyScalar((1.25 + 0.25 * Math.sin(t * 3.1 + ph + i * 2) * Math.sin(t * 1.7 + i)) * night.k));
+                });
+            }
+
+            function pine(x, z, s) {
+                const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+                mesh(new T.CylinderGeometry(0.08, 0.1, 0.4, 6), std("#7a4a32"), 0, 0.2, 0, g, false);
+                [0, 1, 2].forEach((i) => {
+                    mesh(new T.ConeGeometry(0.75 - i * 0.2, 0.9, 8), std("#2c7d4e", { flatShading: true }), 0, 0.75 + i * 0.5, 0, g, false);
+                    mesh(new T.ConeGeometry(0.3 - i * 0.07, 0.36, 8), std("#ffffff", { flatShading: true }), 0, 1.05 + i * 0.5, 0, g, false);
+                });
+            }
+
+            function lamp(x, z) {
+                mesh(new T.CylinderGeometry(0.04, 0.05, 1.5, 8), std("#2d3550", { metalness: 0.6, roughness: 0.4 }), x, 0.75, z, scene, false);
+                const m = glowMat("#ffd58a", 2.2), c0 = m.color.clone();
+                mesh(new T.SphereGeometry(0.12, 16, 12), m, x, 1.55, z, scene, false);
+                movers.push(() => m.color.copy(c0).multiplyScalar(night.k));
+            }
+
+            function train() {
+                const cx = 0, cz = -6.4, rx = 5.6, rz = 1.35;
+                const ell = (u) => new T.Vector3(cx + Math.cos(u) * rx, 0, cz + Math.sin(u) * rz);
+                [-0.14, 0.14].forEach((off) => {
+                    const pts = [];
+                    for (let k = 0; k <= 120; k++) {
+                        const u = k / 120 * Math.PI * 2;
+                        pts.push(new T.Vector3(cx + Math.cos(u) * (rx + off), 0.04, cz + Math.sin(u) * (rz + off)));
+                    }
+                    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 160, 0.025, 5, true), std("#5b5f73", { metalness: 0.8, roughness: 0.4 }), 0, 0, 0, scene, false);
+                });
+                const wheel = new T.CylinderGeometry(0.09, 0.09, 0.05, 14);
+                const car = (col, engine) => {
+                    const g = new T.Group(); scene.add(g);
+                    const body = new T.Group(); body.position.y = 0.12; g.add(body);
+                    if (engine) {
+                        mesh(new T.CylinderGeometry(0.15, 0.15, 0.55, 16), std(col, { metalness: 0.3, roughness: 0.4 }), 0, 0.2, 0.08, body, false).rotation.x = Math.PI / 2;
+                        mesh(new T.BoxGeometry(0.36, 0.38, 0.28), std(col), 0, 0.24, -0.25, body, false);
+                        mesh(new T.BoxGeometry(0.42, 0.06, 0.34), std("#2d2430"), 0, 0.45, -0.25, body, false);
+                        mesh(new T.CylinderGeometry(0.05, 0.07, 0.2, 10), std("#2d2430"), 0, 0.42, 0.25, body, false);
+                        mesh(new T.SphereGeometry(0.06, 12, 10), glowMat("#fff1b0", 2.4), 0, 0.2, 0.37, body, false);
+                    } else {
+                        mesh(new T.BoxGeometry(0.36, 0.22, 0.5), std(col), 0, 0.14, 0, body, false);
+                        mesh(new T.BoxGeometry(0.16, 0.14, 0.16), std(["#ff8fab", "#f3c969", "#c9a7eb"][Math.floor(Math.random() * 3)]), 0.04, 0.32, 0.08, body, false);
+                        mesh(new T.BoxGeometry(0.12, 0.12, 0.12), std("#7cc9a8"), -0.06, 0.31, -0.12, body, false);
+                    }
+                    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) =>
+                        mesh(wheel, std("#2d2430"), sx * 0.19, 0.09, sz * 0.15, g, false).rotation.z = Math.PI / 2));
+                    return { g, body };
+                };
+                const cars = [car("#d6234a", true), car("#2f8f6b"), car("#e0a526"), car("#7b4fc4")];
+                let u = 0, acc = 0;
+                const tmp = new T.Vector3();
+                movers.push((dt, t) => {
+                    u += dt * 0.22;
+                    cars.forEach((c, i) => {
+                        const uu = u - i * 0.12;
+                        const p = ell(uu), q = ell(uu + 0.01);
+                        c.g.position.copy(p);
+                        c.g.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+                        c.body.position.y = 0.12 + Math.abs(Math.sin(t * 14 + i)) * 0.012;   // chugging
+                    });
+                    acc += dt;
+                    if (acc > 0.22) { acc = 0; puff(cars[0].body.localToWorld(tmp.set(0, 0.6, 0.25))); }
+                });
+            }
+
+            function sleigh() {
+                const g = new T.Group(); scene.add(g);
+                const red = std("#d6234a", { roughness: 0.5 }), brown = std("#8a5a3c"), goldM = std("#e6b84a", { metalness: 0.9, roughness: 0.3 });
+                mesh(new T.BoxGeometry(0.9, 0.35, 0.5), red, 0, 0.3, 0, g, false);
+                mesh(new T.BoxGeometry(0.3, 0.55, 0.5), red, -0.32, 0.45, 0, g, false);
+                [-0.2, 0.2].forEach((z) => mesh(new T.BoxGeometry(1.2, 0.05, 0.05), goldM, 0.05, 0.08, z, g, false));
+                mesh(new T.SphereGeometry(0.22, 16, 12), red, -0.05, 0.62, 0, g, false);                 // santa
+                mesh(new T.SphereGeometry(0.13, 16, 12), std("#ffd9c4"), -0.05, 0.9, 0, g, false);
+                mesh(new T.ConeGeometry(0.12, 0.25, 12), red, -0.05, 1.08, 0, g, false);
+                mesh(new T.SphereGeometry(0.11, 12, 10), std("#ffffff"), -0.05, 0.82, 0.05, g, false);    // beard
+                mesh(new T.BoxGeometry(0.3, 0.25, 0.3), std("#7b4fc4"), 0.25, 0.55, 0, g, false);         // the sack
+                const deer = [];
+                [1.4, 2.4].forEach((x, i) => {
+                    const d = new T.Group(); d.position.x = x; g.add(d);
+                    mesh(new T.BoxGeometry(0.6, 0.26, 0.24), brown, 0, 0.45, 0, d, false);
+                    mesh(new T.BoxGeometry(0.2, 0.2, 0.18), brown, 0.36, 0.66, 0, d, false);
+                    if (i) mesh(new T.SphereGeometry(0.06, 12, 10), glowMat("#ff3b3b", 2.4), 0.48, 0.66, 0, d, false);   // that nose
+                    [-1, 1].forEach((sz) => mesh(new T.CylinderGeometry(0.015, 0.015, 0.2, 5), std("#5b3a28"), 0.38, 0.85, sz * 0.06, d, false));
+                    const legs = [-1, 1].map((sx) => mesh(new T.BoxGeometry(0.06, 0.3, 0.06), brown, sx * 0.2, 0.2, 0, d, false));
+                    deer.push(legs);
+                });
+                mesh(new T.BoxGeometry(1.5, 0.02, 0.02), goldM, 1.2, 0.5, 0, g, false);                   // reins
+                g.scale.setScalar(0.9);
+                let t0 = 4;
+                movers.push((dt, t) => {
+                    const cyc = (t + t0) % 16 / 16;          // a pass every 16 s
+                    const x = -26 + cyc * 52;
+                    g.position.set(x, 9.5 + Math.sin(cyc * Math.PI * 2) * 1.2, -18);
+                    g.rotation.z = Math.cos(cyc * Math.PI * 2) * 0.08;
+                    deer.forEach((legs, i) => legs.forEach((l, j) => { l.rotation.z = Math.sin(t * 9 + i + j * Math.PI) * 0.6; }));
+                });
+            }
+
+            function buildWorld() {
+                scene.background = canvasTex(4, 512, (g, w, h) => {
+                    const gr = g.createLinearGradient(0, 0, 0, h);
+                    gr.addColorStop(0, "#121a3f"); gr.addColorStop(0.22, "#2c3d74"); gr.addColorStop(0.36, "#7d95cb"); gr.addColorStop(0.45, "#b9c9ec"); gr.addColorStop(1, "#b9c9ec");
+                    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+                });
+                scene.fog = new T.Fog("#b9c9ec", 20, 62);   // same colour as the sky's horizon so the snow fades into it
+                const moon = new T.Mesh(new T.SphereGeometry(1.6, 32, 24), new T.MeshBasicMaterial({ color: new T.Color("#fff3d1").multiplyScalar(1.6), toneMapped: false, fog: false }));
+                moon.position.set(-14, 15, -30); scene.add(moon);
+                const sp = [];
+                for (let k = 0; k < 700; k++) {
+                    const th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2 + 0.15;
+                    sp.push(Math.cos(th) * Math.cos(ph) * 60, Math.sin(ph) * 60, Math.sin(th) * Math.cos(ph) * 60);
+                }
+                const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.Float32BufferAttribute(sp, 3));
+                scene.add(new T.Points(sg, new T.PointsMaterial({ size: 1.6, sizeAttenuation: false, color: "#ffffff", fog: false, transparent: true, opacity: 0.8 })));
+
+                const hemi = new T.HemisphereLight("#c6d6ff", "#ffffff", 1.1);
+                scene.add(hemi);
+                const sun = new T.DirectionalLight("#fff1dc", 1.6);
+                const fogDay = new T.Color("#b9c9ec"), fogNight = new T.Color("#141a36");
+                movers.push(() => {                          // the ending dims the whole world, not the tree
+                    const k = night.k;
+                    hemi.intensity = 1.1 * (0.18 + 0.82 * k);
+                    sun.intensity = 1.6 * (0.12 + 0.88 * k);
+                    scene.backgroundIntensity = 0.3 + 0.7 * k;
+                    scene.fog.color.lerpColors(fogNight, fogDay, k);
+                    snow.material.opacity = 0.95 * k;
+                });
+                sun.position.set(-6, 11, 7); sun.castShadow = true;
+                sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0005;
+                Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 10, bottom: -4, near: 1, far: 30 });
+                scene.add(sun);
+
+                const ground = new T.Mesh(new T.CircleGeometry(120, 64), std("#f4f8ff", { roughness: 1 }));
+                ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+                [[-5, -3, 2.4], [6, -5, 3], [-8, 3, 2], [4.5, 4, 1.6]].forEach(([x, z, r]) => {
+                    mesh(new T.SphereGeometry(r, 32, 16), std("#f4f8ff", { roughness: 1 }), x, 0, z).scale.y = 0.28;
+                });
+
+                initSmoke();
+                buildTree();
+                buildOrnaments();
+                parts.gifts = [
+                    gift(-1.3, 1.6, 0.8, 0.6, 0.7, 0.3, "#ff8fab", "#fff4c9"),
+                    gift(1.5, 1.4, 0.6, 0.8, 0.6, -0.5, "#c9a7eb", "#ffd3e0"),
+                    gift(0.3, 2.1, 0.55, 0.45, 0.55, 0.7, "#7cc9a8", "#e8577e"),
+                    gift(-2.1, -0.6, 0.65, 0.5, 0.65, -0.2, "#f3c969", "#e8577e"),
+                    gift(2.2, -0.2, 0.5, 0.42, 0.5, 0.4, "#ff6f93", "#ffffff")
+                ];
+                parts.snowmen = [snowman(-3.6, 1.2, 1, 0.55), snowman(3.5, 1.7, 0.72, -0.6)];
+                parts.santa = buildSanta();
+                parts.mas = buildMas();
+                buildSkyShow();
+
+                // village in an arc behind the tree
+                const WALLS = ["#f2c6a0", "#e98f8f", "#a9c7e8", "#f4dfa0", "#c9b2e6", "#9fd3b8", "#f0a8c0", "#e7d2b8", "#b8d8f0"];
+                for (let k = 0; k < 9; k++) {
+                    const a = -1.15 + k * (2.3 / 8), R = 11.5 + (k % 2) * 2.2;
+                    house(Math.sin(a) * R, -Math.cos(a) * R, 1.3 + (k % 3) * 0.3, 1 + (k % 2) * 0.4, 1.1, WALLS[k], 1.15);
+                }
+                [[-9.5, -6], [9, -7], [-4.5, -12.5], [4, -13], [-12, -10], [12.5, -10], [0, -15]].forEach(([x, z], i) => pine(x, z, 1.1 + (i % 3) * 0.35));
+                [[-3, -4.6], [3, -4.6], [-7.2, -5.2], [7.2, -5.2]].forEach(([x, z]) => lamp(x, z));
+                train();
+                sleigh();
+
+                const N = 2200, sp2 = new Float32Array(N * 3);
+                snowVel = new Float32Array(N * 2);
+                for (let k = 0; k < N; k++) {
+                    sp2[k * 3] = (Math.random() - 0.5) * 34; sp2[k * 3 + 1] = Math.random() * 16; sp2[k * 3 + 2] = (Math.random() - 0.5) * 34;
+                    snowVel[k * 2] = 0.5 + Math.random() * 0.8; snowVel[k * 2 + 1] = Math.random() * 6.28;
+                }
+                const g2 = new T.BufferGeometry(); g2.setAttribute("position", new T.BufferAttribute(sp2, 3));
+                snow = new T.Points(g2, new T.PointsMaterial({ size: 0.11, map: dotMap, transparent: true, depthWrite: false, opacity: 0.95 }));
+                scene.add(snow);
+            }
+
+            /* ---------- renderer, reflections, bloom ---------- */
+            function init(EffectComposer, RenderPass, UnrealBloomPass, OutputPass, RoomEnvironment) {
+                scene = new T.Scene();
+                camera = new T.PerspectiveCamera(38, 1, 0.1, 200);
+                renderer = new T.WebGLRenderer({ antialias: true });
+                renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+                renderer.toneMapping = T.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.05;
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = T.PCFSoftShadowMap;
+                stage.appendChild(renderer.domElement);
+
+                // a soft studio environment so the glass baubles and gold get real reflections
+                const pmrem = new T.PMREMGenerator(renderer);
+                // only shiny things get it — on the snow it would push everything past the bloom threshold
+                envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+                dotMap = canvasTex(64, 64, (g) => {
+                    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+                    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.85)"); r.addColorStop(1, "rgba(255,255,255,0)");
+                    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+                });
+
+                composer = new EffectComposer(renderer);
+                composer.addPass(new RenderPass(scene, camera));
+                parts.bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.7, 0.4, 0.86);
+                composer.addPass(parts.bloom);
+                composer.addPass(new OutputPass());
+
+                clock = new T.Clock();
+                buildWorld();
+                resize();
+                window.addEventListener("resize", () => { if (running) { resize(); if (introDone) placeCamera(); } });
+                bindPointer();
+            }
+
+            function viewDistance() {
+                const a = stage.clientWidth / Math.max(stage.clientHeight, 1);
+                return a < 0.75 ? 16.5 : Math.min(28, Math.max(18, 13 / a));   // phones frame the tree; the village peeks in
+            }
+            function placeCamera() {
+                const D = viewDistance();
+                LOOK.y = D < 17 ? 3.5 : 2.7;
+                camera.position.set(0, D < 17 ? 3.6 : 4.6, D);
+                camera.lookAt(LOOK.x, LOOK.y, LOOK.z);
+            }
+            function resize() {
+                const w = stage.clientWidth, h = stage.clientHeight;
+                camera.aspect = w / h; camera.updateProjectionMatrix();
+                renderer.setSize(w, h); composer.setSize(w, h);
+            }
+
+            /* ---------- the build-up: GSAP timeline, done inside 7 s ---------- */
+            function intro() {
+                if (tl) tl.kill();
+                introDone = false;
+                resetFinale();
+                subEl.classList.remove("show");
+                treeRoot.rotation.y = 0; spin = 0;
+                placeCamera();
+                const end = camera.position.clone();
+                const tiny = 0.0001;
+
+                tl = gsap.timeline({ defaults: { ease: "back.out(1.7)" } });
+                tl.fromTo(camera.position, { x: 0, y: 13, z: end.z + 9 }, { x: 0, y: end.y, z: end.z, duration: 3.6, ease: "power2.inOut",
+                    onUpdate: () => camera.lookAt(LOOK.x, LOOK.y, LOOK.z) }, 0);
+                tl.fromTo(parts.trunk.scale, { y: tiny }, { y: 1, duration: 0.5 }, 0.1);
+                parts.tiers.forEach((t, i) => tl.fromTo(t.scale, { x: tiny, y: tiny, z: tiny }, { x: 1, y: 1, z: 1, duration: 0.8, ease: "elastic.out(1, 0.55)" }, 0.4 + i * 0.28));
+                parts.garlands.forEach((m, i) => {
+                    const total = m.geometry.index.count, st = { p: 0 };
+                    m.geometry.setDrawRange(0, 0);
+                    tl.to(st, { p: 1, duration: 2.2, ease: "power1.inOut",
+                        onUpdate: () => m.geometry.setDrawRange(0, Math.floor(st.p * total / 6) * 6) }, 1.9 + i * 0.3);
+                });
+                const lc = { n: 0 };
+                lights.count = 0;
+                tl.to(lc, { n: lights.instanceMatrix.count, duration: 1.8, ease: "none", onUpdate: () => { lights.count = Math.floor(lc.n); } }, 2.3);
+                ornaments.forEach((o, i) => {
+                    const at = 2.6 + i * 0.13;
+                    tl.fromTo(o.swing.position, { y: 3.5 }, { y: 0, duration: 0.85, ease: "bounce.out" }, at);
+                    tl.fromTo(o.swing.scale, { x: tiny, y: tiny, z: tiny }, { x: 1, y: 1, z: 1, duration: 0.45 }, at);
+                });
+                parts.gifts.forEach((g, i) => tl.fromTo(g.scale, { x: tiny, y: tiny, z: tiny }, { x: 1, y: 1, z: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" }, 1.2 + i * 0.15));
+                parts.snowmen.forEach((s, j) => {
+                    s.pieces.forEach((b, i) => tl.fromTo(b.scale, { x: tiny, y: tiny, z: tiny }, { x: 1, y: 1, z: 1, duration: 0.55 }, 1.0 + j * 0.35 + i * 0.22));
+                    tl.fromTo(s.hat.position, { y: 2.2 }, { y: 0.26, duration: 0.7, ease: "bounce.out" }, 1.9 + j * 0.35);
+                });
+                tl.fromTo(parts.mas.g.scale, { x: 0.0001, y: 0.0001, z: 0.0001 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: "elastic.out(1, 0.5)" }, 4.85);
+                tl.fromTo(parts.santa.g.scale, { x: 0.0001, y: 0.0001, z: 0.0001 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: "elastic.out(1, 0.5)" }, 4.6);
+                tl.fromTo(star.scale, { x: tiny, y: tiny, z: tiny }, { x: 1, y: 1, z: 1, duration: 1.1, ease: "elastic.out(1, 0.45)" }, 5.5);
+                tl.fromTo(star.rotation, { y: -Math.PI * 4 }, { y: 0, duration: 1.2, ease: "power3.out" }, 5.5);
+                tl.fromTo(starLight, { intensity: 0 }, { intensity: 0.7, duration: 0.8 }, 5.6);
+                tl.fromTo(parts.bloom, { strength: 0.7 }, { strength: 0.9, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" }, 6.2);
+                tl.call(() => {
+                    introDone = true;
+                    spin = 0.25;
+                    subEl.classList.add("show");
+                    const p = star.getWorldPosition(new T.Vector3()).project(camera);
+                    if (window.confetti) confetti({ particleCount: 110, spread: 90, scalar: 0.9,
+                        origin: { x: (p.x + 1) / 2, y: (1 - p.y) / 2 }, colors: ["#ffd25a", "#ffffff", "#ff8fab", "#7cc9a8", "#c9a7eb"] });
+                }, null, 6.8);
+            }
+
+            /* ---------- per-frame ---------- */
+            let twC;
+            function frame() {
+                const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+                twC = twC || new T.Color();
+                for (let k = 0; k < lights.count; k++) {
+                    twC.copy(lightBase[k]).multiplyScalar(0.5 + 2.2 * Math.abs(Math.sin(t * 1.8 + lightPh[k])));
+                    lights.setColorAt(k, twC);
+                }
+                if (lights.instanceColor) lights.instanceColor.needsUpdate = true;
+
+                // only the tree turns: a slow drift, or wherever a drag flicks it
+                if (!dragging) {
+                    spin += ((introDone ? 0.25 : 0) - spin) * Math.min(1, dt * 0.8);
+                    treeRoot.rotation.y += spin * dt;
+                }
+                if (introDone) star.rotation.y = Math.sin(t * 1.2) * 0.35;
+                for (const o of ornaments) {
+                    o.swing.rotation.z = Math.sin(t * 1.3 + o.ph) * 0.07;
+                    o.swing.rotation.x = Math.sin(t * 0.9 + o.ph * 2) * 0.05;
+                    o.ball.rotation.y = Math.sin(t * 0.7 + o.ph) * 0.25;
+                }
+                for (const m of movers) m(dt, t);
+
+                const pos = snow.geometry.attributes.position.array;
+                const speed = (1 + heavy) * night.k;        // the ending lets the snow settle
+                for (let k = 0; k < snowVel.length / 2; k++) {
+                    pos[k * 3 + 1] -= snowVel[k * 2] * dt * speed;
+                    pos[k * 3] += Math.sin(t * 0.8 + snowVel[k * 2 + 1]) * dt * 0.25;
+                    if (pos[k * 3 + 1] < 0) pos[k * 3 + 1] = 16;
+                }
+                snow.geometry.attributes.position.needsUpdate = true;
+                heavy = Math.max(0, heavy - dt * 1.2);
+
+                composer.render();
+            }
+
+            /* ---------- pointer: drag spins the tree, tap opens a photo or shakes the star ---------- */
+            function bindPointer() {
+                const el = renderer.domElement, ray = new T.Raycaster(), ndc = new T.Vector2();
+                const picks = ornaments.flatMap((o) => o.picks);
+                let down = null, last = null, hovered = null;
+                const pick = (e) => {
+                    const r = el.getBoundingClientRect();
+                    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+                    ray.setFromCamera(ndc, camera);
+                    return ray;
+                };
+                el.addEventListener("pointerdown", (e) => {
+                    down = last = { x: e.clientX, y: e.clientY, t: performance.now() };
+                    dragging = true; el.setPointerCapture(e.pointerId);
+                });
+                el.addEventListener("pointermove", (e) => {
+                    if (dragging && last) {
+                        const now = performance.now(), dx = e.clientX - last.x;
+                        treeRoot.rotation.y += dx * 0.008;
+                        spin = dx * 0.008 / Math.max((now - last.t) / 1000, 0.008);   // keep the flick going after release
+                        last = { x: e.clientX, y: e.clientY, t: now };
+                        return;
+                    }
+                    if (!introDone || e.pointerType === "touch") return;
+                    const ry = pick(e), hit = ry.intersectObjects(picks)[0];
+                    const o = hit ? ornaments[hit.object.userData.idx] : null;
+                    if (!o) el.style.cursor = ry.intersectObjects([parts.santa.g, parts.mas.g], true)[0] ? "pointer" : "";
+                    if (o === hovered) return;
+                    if (hovered) gsap.to(hovered.ball.scale, { x: 1, y: 1, z: 1, duration: 0.3 });
+                    if (o) gsap.to(o.ball.scale, { x: 1.35, y: 1.35, z: 1.35, duration: 0.35, ease: "back.out(2)" });
+                    hovered = o;
+                    if (o) el.style.cursor = "pointer";
+                });
+                const up = (e) => {
+                    dragging = false;
+                    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }   // that was a drag
+                    down = null; spin = introDone ? 0.25 : 0;
+                    const ry = pick(e);
+                    const hit = ry.intersectObjects(picks)[0];
+                    if (hit) { openLightbox(ornaments[hit.object.userData.idx].item.i); return; }
+                    const who = ry.intersectObjects([parts.santa.g, parts.mas.g], true)[0];
+                    if (who) {
+                        let o = who.object;
+                        while (o.parent && o !== parts.mas.g && o !== parts.santa.g) o = o.parent;
+                        o === parts.mas.g ? hug() : loveBurst();
+                        return;
+                    }
+                    if (ry.intersectObject(star)[0]) {
+                        heavy = 4;
+                        gsap.fromTo(star.rotation, { z: 0 }, { z: Math.PI * 2, duration: 1.2, ease: "power3.out" });
+                        gsap.fromTo(parts.bloom, { strength: 0.7 }, { strength: 0.9, duration: 0.3, yoyo: true, repeat: 1 });
+                    }
+                };
+                el.addEventListener("pointerup", up);
+                el.addEventListener("pointercancel", () => { dragging = false; down = null; });
+            }
+
+            /* ---------- music: the tree starts building the moment the song starts ---------- */
+            function startWithSong() {
+                song.currentTime = 0;
+                const p = song.play();
+                (p && p.then ? p : Promise.resolve()).then(intro, intro);   // blocked audio still gets a tree
+            }
+
+            async function open() {
+                overlay.classList.add("open");
+                document.body.style.overflow = "hidden";
+                bgmWasOn = isMusicPlaying();
+                if (bgmWasOn) pauseMusic();
+                // unlock audio inside the click, before the (possibly slow) library download
+                song.muted = true;
+                try { await song.play(); song.pause(); } catch (e) { /* autoplay refused; we'll try again */ }
+                song.muted = false;
+                loadEl.classList.add("show");
+                try {
+                    await load();
+                } catch (err) {
+                    loadEl.textContent = "โหลดต้นคริสต์มาสไม่สำเร็จ ลองเช็กอินเทอร์เน็ตแล้วเปิดใหม่นะ 🥺";
+                    ready = null;                 // let the next open try again
+                    return;
+                }
+                if (!overlay.classList.contains("open")) return;   // closed while loading
+                loadEl.classList.remove("show");
+                running = true;
+                resize();
+                clock.getDelta();
+                renderer.setAnimationLoop(frame);
+                startWithSong();
+            }
+            function close() {
+                overlay.classList.remove("open");
+                document.body.style.overflow = "";
+                running = false;
+                song.pause();
+                if (bgmWasOn) playMusic();
+                if (renderer) renderer.setAnimationLoop(null);
+                if (tl) tl.pause();
+            }
+
+            document.getElementById("xmasBtn").addEventListener("click", open);
+            document.getElementById("xmasClose").addEventListener("click", close);
+            document.getElementById("xmasReplay").addEventListener("click", () => { if (running) startWithSong(); });
+            document.addEventListener("keydown", (e) => {
+                // Esc closes the photo first when one is open on top of the tree
+                if (e.key === "Escape" && overlay.classList.contains("open") && !lightbox.classList.contains("open")) close();
+            }, true);   // capture: run before the lightbox's own Esc handler closes it
+        })();
+
+        /* ================= love letter — envelope + typewriter ================= */
+        (function () {
+            // edit the letter here
+            const LETTER = `ถึง Masmellow ของเค้า,
+
+ขอบคุณที่อยู่ข้างๆ กันมาตลอดนะ
+ทุกวันที่มีเธอ เป็นวันที่ธรรมดาไม่ได้เลย
+ทั้งเสียงหัวเราะ ทั้งวันที่งอนกัน ทั้งข้าวมื้อดึกๆ
+เค้าเก็บไว้ในใจหมดเลย
+
+จากนี้ไปก็ขอเดินไปด้วยกันอีกนานๆ นะ`;
+
+            const overlay = document.getElementById("letter");
+            const env = document.getElementById("envelope");
+            const paper = document.getElementById("paper");
+            const body = document.getElementById("paperBody");
+            const sign = document.getElementById("paperSign");
+            const chars = Array.from(LETTER);   // keeps Thai combining marks with their base char
+            let timer = 0;
+
+            function reset() {
+                clearTimeout(timer);
+                env.classList.remove("opened");
+                paper.classList.remove("show");
+                sign.classList.remove("show");
+                body.textContent = "";
+            }
+
+            function openEnvelope() {
+                if (env.classList.contains("opened")) return;
+                env.classList.add("opened");
+                paper.classList.add("show");
+                let i = 0;
+                (function type() {
+                    body.textContent = chars.slice(0, ++i).join("");
+                    if (i < chars.length) { timer = setTimeout(type, chars[i - 1] === "\n" ? 260 : 45); return; }
+                    sign.classList.add("show");
+                    if (window.confetti) confetti({ particleCount: 90, spread: 80, origin: { y: 0.7 },
+                        colors: ["#ff8fab", "#ffd3e0", "#f3c969", "#c9a7eb"] });
+                })();
+            }
+
+            function closeLetter() {
+                overlay.classList.remove("open");
+                document.body.style.overflow = "";
+                reset();
+            }
+
+            document.getElementById("letterBtn").addEventListener("click", () => {
+                reset();
+                overlay.classList.add("open");
+                document.body.style.overflow = "hidden";
+            });
+            env.addEventListener("click", openEnvelope);
+            env.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") openEnvelope(); });
+            document.getElementById("letterClose").addEventListener("click", closeLetter);
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && overlay.classList.contains("open")) closeLetter();
+            });
+        })();
 
         /* ================= night sky — 3D stars and constellations ================= */
         (function () {
